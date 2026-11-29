@@ -6,8 +6,9 @@ namespace SkillProgression.Plugin.Gameplay;
 
 /// <summary>
 /// Game-scene listener for plugin-started plays: energy reaching 0 with No Fail (a soft fail the results report as a
-/// clear) and pauses. Does nothing for plays started from the normal level select, except the map handed to Solo with
-/// "To Solo" (D-057), whose tracking starts here because the plugin didn't start it.
+/// clear) and pauses. For plays started from the normal level select it only flags a soft fail
+/// (<see cref="PlaySession.SceneSoftFailed"/>), except the map handed to Solo with "To Solo" (D-057), whose full tracking
+/// starts here because the plugin didn't start it.
 /// The energy is read every frame: on 1.40.8 the energy counter's "reached 0" event and noFail flag don't reflect the
 /// No Fail modifier (FPFC tests 2026-11-10), so No Fail comes from the modifiers the plugin started the level with.
 /// </summary>
@@ -21,10 +22,14 @@ internal class GameplayTracker : IInitializable, ITickable, IDisposable
 
     private GameEnergyCounter? _energy;
     private bool _loggedEnergy;
+    private bool _noFail;
 
     public void Initialize()
     {
+        _session.SceneSoftFailed = false;
         if (!_session.Active) BeginHandoff();
+        // Every No Fail play is watched for a soft fail (SceneSoftFailed: Solo tab clears, D-049).
+        _noFail = (_session.Active && _session.NoFail) || (_setup?.gameplayModifiers.noFailOn0Energy ?? false);
         if (!_session.Active) return;
         if (_pause != null) _pause.didPauseEvent += HandlePaused;
         else Plugin.Log.Warn("Pause tracking unavailable: no PauseController in this scene.");
@@ -37,7 +42,7 @@ internal class GameplayTracker : IInitializable, ITickable, IDisposable
 
     public void Tick()
     {
-        if (!_session.Active || !_session.NoFail || _session.SoftFailSongTime != null) return;
+        if (!_noFail || _session.SceneSoftFailed) return;
         _energy ??= _injectedEnergy != null ? _injectedEnergy : UnityEngine.Object.FindObjectOfType<GameEnergyCounter>();
         if (_energy == null || !_energy.isInitialized) return;
         if (!_loggedEnergy)
@@ -48,8 +53,10 @@ internal class GameplayTracker : IInitializable, ITickable, IDisposable
         // Without No Fail the level fails and the results say so; only No Fail plays need the flag.
         if (_energy.energy <= 1e-5f)
         {
-            _session.SoftFailSongTime = _time?.songTime ?? 0;
-            Plugin.Log.Info($"No Fail soft fail at {_session.SoftFailSongTime:F1}s");
+            _session.SceneSoftFailed = true;
+            var songTime = _time?.songTime ?? 0;
+            if (_session.Active) _session.SoftFailSongTime = songTime;
+            Plugin.Log.Info($"No Fail soft fail at {songTime:F1}s");
         }
     }
 

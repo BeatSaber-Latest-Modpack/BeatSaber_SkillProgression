@@ -345,7 +345,9 @@ Format: ID — date — decision — rationale. Open questions listed below with
   `Resources/to-improve.png`) holding a pack of Explore's Improve list for those settings (top candidates in order, no
   shuffle), first map selected (the game ignores the difficulty in the start state). The tab is Solo-only, shown once
   the list has downloaded maps, and **rebuilt after every Solo play** (after the results screen). **Solo plays = scores
-  only** (user): cleared, non-practice, non-No-Fail Solo plays go to `solo-scores.json` (best accuracy per map,
+  only** (user): cleared, non-practice Solo plays without a No Fail soft fail (2026-11-28, user: a No Fail clear whose
+  energy never reached 0 counts, same rule as plugin plays; GameplayTracker now flags `PlaySession.SceneSoftFailed` for
+  every No Fail play) go to `solo-scores.json` (best accuracy per map,
   `EvidenceSource.LocalSolo`), used as evidence like BeatLeader PBs; never in the play log (steps, 3-miss rule,
   calibration, achievements unchanged). **Resync on open** (user): opening the plugin from the main menu resyncs
   BeatLeader (incremental) and the next Curated list resyncs unranked PBs. Implementation: SiraUtil Affinity patches

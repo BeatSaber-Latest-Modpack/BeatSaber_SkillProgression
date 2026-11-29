@@ -21,6 +21,7 @@ internal sealed class ToImprovePatches : IAffinity, IInitializable, IDisposable
 {
     [Inject] private readonly ToImproveTab _tab = null!;
     [Inject] private readonly ProgressionService _service = null!;
+    [Inject] private readonly PlaySession _session = null!;
 
     private LevelFilteringNavigationController? _filtering;
     /// <summary>Category view widths from the prefab (4 vanilla tabs), per instance (the view is reused).</summary>
@@ -178,7 +179,10 @@ internal sealed class ToImprovePatches : IAffinity, IInitializable, IDisposable
         }
     }
 
-    /// <summary>A Solo clear is kept as a score only (D-049), then the tab is rebuilt with it.</summary>
+    /// <summary>
+    /// A Solo clear is kept as a score only (D-049), then the tab is rebuilt with it. A No Fail clear counts unless energy
+    /// reached 0 (same rule as plugin plays, <see cref="PlayRecord.IsPass"/>; user, 2026-11-28).
+    /// </summary>
     [AffinityPostfix]
     [AffinityPatch(typeof(SoloFreePlayFlowCoordinator), "ProcessLevelCompletionResultsAfterLevelDidFinish")]
     private void RecordSoloPlay(LevelCompletionResults levelCompletionResults, IReadonlyBeatmapData transformedBeatmapData,
@@ -187,9 +191,8 @@ internal sealed class ToImprovePatches : IAffinity, IInitializable, IDisposable
         _resultsOpen = levelCompletionResults.levelEndStateType != LevelCompletionResults.LevelEndStateType.Incomplete;
         try
         {
-
             if (practice || levelCompletionResults.levelEndStateType != LevelCompletionResults.LevelEndStateType.Cleared
-                || modifiers.noFailOn0Energy) return;
+                || _session.SceneSoftFailed) return;
             var hash = SongCore.Collections.GetCustomLevelHash(beatmapLevel.levelID);
             var max = ScoreModel.ComputeMaxMultipliedScoreForBeatmap(transformedBeatmapData);
             if (string.IsNullOrEmpty(hash) || max <= 0) return;

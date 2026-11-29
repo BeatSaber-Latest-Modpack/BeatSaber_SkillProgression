@@ -21,6 +21,12 @@ internal class PlaySession
     public double? SoftFailSongTime { get; set; }
     public int Pauses { get; set; }
 
+    /// <summary>
+    /// Any play, tracked or not: energy reached 0 with No Fail in the current (or last) game scene. Lets Solo tab clears
+    /// (D-049) tell a soft fail from a real No Fail clear; reset when each game scene starts.
+    /// </summary>
+    public bool SceneSoftFailed { get; set; }
+
     /// <summary>The map last handed to Solo with "To Solo"; null once the plugin is opened again (D-057).</summary>
     public SoloHandoff? Handoff { get; set; }
 

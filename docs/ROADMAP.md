@@ -195,4 +195,13 @@ Outstanding / known gaps:
 - 2026-11-28 (cont.): In-game review fixes: upload date slider was built 0 wide (Reactive builds in the base
   constructor; width now a constant, TECH_FINDINGS); Training's "No maps to recommend" line now clears when a filter /
   pool / style change brings maps back; rating back in the row title after the mapper (gold; user request), following the
-  pool like the goal line: ScoreSaber stars, AccSaber "Complexity", else BeatLeader stars (live when loaded). Plugin copied. **Awaiting in-game test** (row title still fits on one line).
+  pool like the goal line: ScoreSaber stars, AccSaber "Complexity", else BeatLeader stars (live when loaded). Plugin
+  copied. **Awaiting in-game test** (row title still fits on one line).
+  Test zip in data/release updated (Release build of the current working tree: D-070, D-071 and these fixes; model of
+  2026-11-28 22:19; bundled mods unchanged), previous one kept as .2026-11-22-2113.zip. Note: `DisableCopyToPlugins`
+  doesn't stop BSMT copying a Release build into the game; `DisableCopyToGame=true` does.
+- 2026-11-28 (cont.): Solo tab (D-049): a No Fail clear now counts (the map leaves "Never played" / "To improve")
+  unless energy reached 0; GameplayTracker flags soft fails for every No Fail play. 176 + 35 tests, plugin copied.
+  Test zip in data/release updated (plugin only; model and bundled mods unchanged), previous one kept as
+  .2026-11-28-2249.zip. **Awaiting in-game test** (No Fail clear without reaching 0 energy leaves the tab; one that
+  reaches 0 stays).
