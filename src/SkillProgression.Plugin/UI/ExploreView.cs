@@ -64,12 +64,19 @@ internal class ExploreView : ReactiveComponent
 
     public Action? OnChanged { get; set; }
     public Action<MapPool>? OnPoolChanged { get; set; }
+    /// <summary>Upload date filter moved (D-070): null = any date.</summary>
+    public Action<DateTime?>? OnUploadedSinceChanged { get; set; }
     public Action? OnNewList { get; set; }
     /// <summary>Fill the Solo menu's tab with this list (Improve or Never played) and open it (D-049).</summary>
     public Action? OnOpenInSolo { get; set; }
     public Action<MapRow>? OnPlay { get; set; }
     /// <summary>"To Solo" (D-057): play the row's map from the game's Solo menu.</summary>
     public Action<MapRow>? OnToSolo { get; set; }
+
+    private readonly UploadDateSlider _uploadSlider = new();
+
+    /// <summary>Shows the saved upload date filter without raising <see cref="OnUploadedSinceChanged"/>.</summary>
+    public void SetUploadedSince(DateTime? since) => _uploadSlider.Set(since);
 
     /// <summary>Selects a style or an AccSaber track (D-061) without raising <see cref="OnChanged"/>.</summary>
     public void Select(string path)
@@ -81,6 +88,7 @@ internal class ExploreView : ReactiveComponent
 
     protected override GameObject Construct()
     {
+        _uploadSlider.OnChanged = since => OnUploadedSinceChanged?.Invoke(since);
         return new Layout
         {
             FlexController = { FlexDirection = FlexDirection.Column, JustifyContent = Justify.Center, AlignItems = Align.Center, Gap = 1.4f.pt },
@@ -126,6 +134,8 @@ internal class ExploreView : ReactiveComponent
                         },
                     }
                 },
+                // Upload date filter (D-070), shared with Training: no room beside the pool.
+                _uploadSlider,
                 new Layout
                 {
                     FlexController = { AlignItems = Align.Center, Gap = 2.pt },

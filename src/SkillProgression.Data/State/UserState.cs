@@ -68,6 +68,10 @@ namespace SkillProgression.Data.State
         public string AccSaberFocus { get; set; } = "";
         /// <summary>Pool recommendations come from (D-041); "Any ranked" by default (user, 2026-11-10).</summary>
         public MapPool MapPool { get; set; } = MapPool.AnyRanked;
+        /// <summary>Upload date filter (D-070): maps first uploaded before this (1st of a month, UTC) aren't recommended; null = any date.</summary>
+        public DateTime? UploadedSinceUtc { get; set; }
+        /// <summary>Training's "Unplayed only" (D-071): Next up lists maps never cleared.</summary>
+        public bool UnplayedOnly { get; set; }
         /// <summary>Skipped recommendations as "HASH/Characteristic/Difficulty" (D-029).</summary>
         public List<string> Skipped { get; set; } = new List<string>();
         /// <summary>Fresh-start calibration per path (D-040); cleared when the start mode changes.</summary>

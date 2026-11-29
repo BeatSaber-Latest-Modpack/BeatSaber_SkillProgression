@@ -235,6 +235,10 @@ namespace SkillProgression.Core.Model
         public bool Curated { get; set; }
         /// <summary>BeatSaver vote score (0..1), set for curated maps: orders Explore's Curated "never played" list.</summary>
         public double BeatSaverScore { get; set; }
+        /// <summary>BeatSaver key ("!bsr"); empty when unknown or in models built before D-070.</summary>
+        public string BeatSaverKey { get; set; } = "";
+        /// <summary>First BeatSaver upload (Unix seconds, not the latest version); 0 = unknown (models built before D-070).</summary>
+        public long UploadTime { get; set; }
         /// <summary>Ratings by speed modifier: "" (none), "SS", "FS", "SF".</summary>
         public Dictionary<string, MapRatings> Ratings { get; set; } = new Dictionary<string, MapRatings>();
         /// <summary>acc -> pp lookup curves by speed modifier (D-026).</summary>

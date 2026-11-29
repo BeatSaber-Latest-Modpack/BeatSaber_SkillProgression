@@ -115,7 +115,7 @@ internal static class Format
         var line = Goal(clear ? "Clear this map" : "Reach this acc", i.CurrentAccuracy ?? 0, i.ExpectedAccuracy, m);
         // The style's rating is already in the card's rating pills (user, 2026-11-22: no duplicates).
         var notes = $"Expected {i.ExpectedAccuracy:P2}" + (i.CurrentAccuracy is double c ? $"   best {c:P2}" : "");
-        return new MapRow(i.Map, i.Name, RowTitle(i.Mapper, i.Name), line, m.Live?.CoverUrl ?? "", downloaded ? "Play" : "Get & Play",
+        return new MapRow(i.Map, i.Name, RowTitle(i.Mapper, i.Name, RowRating(i.Stars, m)), line, m.Live?.CoverUrl ?? "", downloaded ? "Play" : "Get & Play",
             Card(i.Map, i.Mapper, i.Name, i.Stars, i.Nps, i.Njs, i.CurrentAccuracy ?? 0, i.ExpectedAccuracy, notes, m));
     }
 
@@ -167,7 +167,16 @@ internal static class Format
             .Select(x => $"{PlatformName(x.p)}<pos=32%>{Points(x.p, x.now!.Value)}  →  <color=#99D9FF>{Points(x.p, x.goal!.Value)}</color>"));
         if (live != null && values.Length == 0) values = "No pp - not ranked on BeatLeader, ScoreSaber or AccSaber";
 
-        return new MapCard(Clip(name, 60), (string.IsNullOrWhiteSpace(mapper) ? "" : Clip(mapper, 40) + "   ·   ") + Long(key.Difficulty),
+        // D-070: first upload year and BeatSaver key, when the model has them.
+        var subtitle = string.Join("   ·   ", new[]
+        {
+            string.IsNullOrWhiteSpace(mapper) ? "" : Clip(mapper, 40),
+            Long(key.Difficulty),
+            m.Map?.UploadTime > 0 ? DateTimeOffset.FromUnixTimeSeconds(m.Map.UploadTime).Year.ToString() : "",
+            m.Map?.BeatSaverKey.Length > 0 ? $"!bsr {m.Map.BeatSaverKey}" : "",
+        }.Where(x => x.Length > 0));
+
+        return new MapCard(Clip(name, 60), subtitle,
             stars > 0 ? $"{stars:F2}★" : "", pass > 0 ? $"Pass {pass:F2}" : "", acc > 0 ? $"Acc {acc:F2}" : "", tech > 0 ? $"Tech {tech:F2}" : "",
             stats, values, notes);
     }
@@ -175,9 +184,35 @@ internal static class Format
     /// <summary>Longest mapper / song name in a row title; longer ones end in "…".</summary>
     public const int MaxMapperLength = 22, MaxSongLength = 34;
 
-    /// <summary>Song name with the mapper dimmed after it, both clipped so the row keeps one line.</summary>
-    private static string RowTitle(string mapper, string name) =>
-        Clip(name, MaxSongLength) + (string.IsNullOrWhiteSpace(mapper) ? "" : $"   <color=#A6A6A6><size=85%>{Clip(mapper, MaxMapperLength)}</size></color>");
+    /// <summary>
+    /// Song name with the mapper dimmed after it, then the rating (user, 2026-11-28: back next to the mapper), clipped
+    /// so the row keeps one line.
+    /// </summary>
+    private static string RowTitle(string mapper, string name, string rating) =>
+        Clip(name, MaxSongLength) + (string.IsNullOrWhiteSpace(mapper) ? "" : $"   <color=#A6A6A6><size=85%>{Clip(mapper, MaxMapperLength)}</size></color>")
+        + (rating.Length > 0 ? $"   <color=#F2BF40><size=85%>{rating}</size></color>" : "");
+
+    /// <summary>
+    /// The rating of the platform the goal line's value comes from (<see cref="LiveScoring.ForPool"/>, user 2026-11-28):
+    /// ScoreSaber stars, AccSaber complexity (AccSaber has no stars) or BeatLeader stars. Live values when loaded (what
+    /// the platform shows), else the model's.
+    /// </summary>
+    private static string RowRating(double modelStars, MapContext m)
+    {
+        var live = m.Live;
+        switch (m.Map == null ? null : LiveScoring.ForPool(m.Pool, m.Map))
+        {
+            case ScorePlatform.ScoreSaber:
+                var ss = live?.ScoreSaberStars > 0 ? live.ScoreSaberStars.Value : m.Map!.ScoreSaberStars;
+                return ss > 0 ? $"{ss:F2}★" : "";
+            case ScorePlatform.AccSaber:
+                var cx = live?.AccSaberComplexity > 0 ? live.AccSaberComplexity.Value : m.Map!.AccSaberComplexity;
+                return cx > 0 ? $"Complexity {cx:F2}" : "";
+            default:
+                var bl = live?.Stars > 0 ? live.Stars : modelStars;
+                return bl > 0 ? $"{bl:F2}★" : "";
+        }
+    }
 
     private static string Clip(string text, int max)
     {
@@ -222,7 +257,7 @@ internal static class Format
         var misses = n.Demoted ? "   moved down" : n.RecentMisses > 0 ? $"   {n.RecentMisses} miss" + (n.RecentMisses > 1 ? "es" : "") : "";
         // The style's rating is already in the card's rating pills (user, 2026-11-22: no duplicates).
         var notes = $"{(clear ? "Clear" : n.Kind == ObjectiveKind.Push ? "New map" : "Accuracy")} objective{misses}";
-        return new MapRow(r.Map, r.Name, RowTitle(r.Mapper, r.Name), line, m.Live?.CoverUrl ?? "", downloaded ? "Play" : "Get & Play",
+        return new MapRow(r.Map, r.Name, RowTitle(r.Mapper, r.Name, RowRating(r.Stars, m)), line, m.Live?.CoverUrl ?? "", downloaded ? "Play" : "Get & Play",
             Card(r.Map, r.Mapper, r.Name, r.Stars, r.Nps, r.Njs, r.CurrentAccuracy ?? 0, n.TargetAccuracy, notes, m));
     }
 

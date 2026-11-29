@@ -163,6 +163,28 @@ internal sealed class ProgressionService
         SaveState();
     }
 
+    /// <summary>Upload date filter (D-070), shared by Training and Explore: null = any date.</summary>
+    public void SetUploadedSince(DateTime? since)
+    {
+        State.UploadedSinceUtc = since;
+        SaveState();
+    }
+
+    /// <summary>Training's "Unplayed only" (D-071); Explore keeps its own Improve / Never played modes.</summary>
+    public void SetUnplayedOnly(bool on)
+    {
+        State.UnplayedOnly = on;
+        SaveState();
+    }
+
+    /// <summary>The saved recommendation filters on both catalogs (pools are set by each caller).</summary>
+    private void ApplyFilters()
+    {
+        _engine!.Catalog.UploadedSince = State.UploadedSinceUtc;
+        _engine.ExploreCatalog.UploadedSince = State.UploadedSinceUtc;
+        _engine.Catalog.UnplayedOnly = State.UnplayedOnly;
+    }
+
     /// <summary>
     /// The focus for the current pool: the saved AccSaber track with the AccSaber pool (else the track with the most AP),
     /// the saved style otherwise (else the suggested one). Null report = no suggestion (callers' own default).
@@ -208,6 +230,7 @@ internal sealed class ProgressionService
 
         await EnsureEngineAsync(ct);
         _engine!.Catalog.Pool = State.MapPool;
+        ApplyFilters();
 
         var offline = false;
         if (State.StartMode == StartMode.ImportBeatLeader || State.StartMode == StartMode.Fresh)
@@ -469,6 +492,7 @@ internal sealed class ProgressionService
         _engine!.Catalog.Pool = State.MapPool; // Training's pool, for Training's level below
         var catalog = _engine.ExploreCatalog;
         catalog.Pool = pool;
+        ApplyFilters();
         return await Task.Run(() =>
         {
             var log = _playLog.ReadAll(out _);

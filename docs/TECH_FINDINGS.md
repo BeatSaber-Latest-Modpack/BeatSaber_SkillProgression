@@ -162,9 +162,16 @@ v2research\`.
 - **Manifest pitfall (2026-11-10):** SongCore on 1.40.8 reports `3.15.3-bs1.40.8-redux` — a semver *pre-release*,
   which is lower than `3.15.3`. `"SongCore": "^3.15.3"` therefore fails ("missing dependency; ignoring").
   Use `^3.15.2` (as BeatLeader does). Versions with only build metadata (`+bs.1.40.0`, SiraUtil/BSML) are fine.
+- **Building with the game open (2026-11-28):** the build still "succeeds": BSMT puts SkillProgression.dll in
+  `<game>/IPA/Pending/Plugins` instead of Plugins/ (BSIPA installs it at the next launch), so the running game and
+  Plugins/ keep the previous build until a restart. The model copy (`CopyModelToGame`) can fail on a locked file. To
+  verify an install, compare `Plugins/SkillProgression.dll` with `bin/Debug/net48/SkillProgression.dll` (and check
+  Pending/ is empty), or rebuild with the game closed.
 - **Reactive v2 pitfalls (in-game review 2026-11-10):** (1) a component's `Construct()` runs inside its constructor,
   so object-initializer inputs arrive *after* the UI is built — expose inputs as settable properties (the generator then
-  provides `sX = state` bindings) instead of init-only properties read in Construct. (2) Reactive images draw through
+  provides `sX = state` bindings) instead of init-only properties read in Construct. The same goes for derived
+  constructor arguments: the base constructor (and Construct) runs first, so a width passed as `new Foo(56f)` is still
+  0 when the UI is built (2026-11-28: the upload date slider collapsed over its row) — use a constant or a property. (2) Reactive images draw through
   HMUI `ImageView`, which ignores Unity's `Image.Type.Filled` / `fillAmount` → resize a child for progress bars.
   (3) Generated `s`-bindings only exist inside `Construct` or `[StateGen]` members, and need concrete state types.
   (4) `WithRectExpand()` (namespace `Reactive`) makes a root view fill its ViewController.

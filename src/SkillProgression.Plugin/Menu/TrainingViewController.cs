@@ -61,6 +61,8 @@ internal class TrainingViewController : ViewController
                 OnChooseStart = importBeatLeader => ChooseStart(importBeatLeader ? StartMode.ImportBeatLeader : StartMode.Fresh),
                 OnFocusChanged = ChangeFocus,
                 OnPoolChanged = ChangePool,
+                OnUploadedSinceChanged = ChangeUploadedSince,
+                OnUnplayedOnlyChanged = ChangeUnplayedOnly,
                 OnPlay = row => Play(row, toSolo: false),
                 OnToSolo = row => Play(row, toSolo: true),
                 OnSkip = Skip,
@@ -164,6 +166,8 @@ internal class TrainingViewController : ViewController
         if (AccSaberTracks.IsTrack(s.FocusPath)) _view.TrackFocus.Value = s.FocusPath;
         else _view.Focus.Value = ScoreSaberStyles.Style(s.FocusPath);
         _view.Pool.Value = _service.State.MapPool;
+        _view.SetUploadedSince(_service.State.UploadedSinceUtc);
+        _view.UnplayedOnly.Value = _service.State.UnplayedOnly;
         if (s.Calibration is { } c)
         {
             _view.Milestone.Value = Format.CalibrationTitle(c);
@@ -185,8 +189,14 @@ internal class TrainingViewController : ViewController
         if (s.NoScoreSaberScores)
             _view.Status.Value = "No ScoreSaber scores found - starting from easier maps.";
         else if (s.NextUp.Count == 0)
-            _view.Status.Value = "No maps to recommend for this style right now.";
+            _view.Status.Value = NoMaps;
+        // A filter / pool / style change brought maps back: the line no longer applies (other messages, e.g. a play
+        // result, stay).
+        else if (_view.Status.Value == NoMaps)
+            _view.Status.Value = "";
     }
+
+    private const string NoMaps = "No maps to recommend for this style right now.";
 
     private void ShowError(string message)
     {
@@ -256,6 +266,20 @@ internal class TrainingViewController : ViewController
     private async void ChangePool(Core.Model.MapPool pool)
     {
         _service.SetMapPool(pool);
+        try { await RefreshAsync(sync: false); }
+        catch (Exception e) { Plugin.Log.Error(e); }
+    }
+
+    private async void ChangeUploadedSince(DateTime? since)
+    {
+        _service.SetUploadedSince(since);
+        try { await RefreshAsync(sync: false); }
+        catch (Exception e) { Plugin.Log.Error(e); }
+    }
+
+    private async void ChangeUnplayedOnly(bool on)
+    {
+        _service.SetUnplayedOnly(on);
         try { await RefreshAsync(sync: false); }
         catch (Exception e) { Plugin.Log.Error(e); }
     }

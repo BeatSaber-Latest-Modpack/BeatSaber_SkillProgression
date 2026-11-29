@@ -678,6 +678,31 @@ Format: ID — date — decision — rationale. Open questions listed below with
   curve. Rejected: the player's old level (strict, a returning player who lost accuracy misses everywhere), old level
   minus a margin (new knob), a fixed discount on the old rule (not grounded per map). Picks saved before the change
   keep their stored target.
+- **D-070 — 2026-11-28 — Upload year + bsr on the hover card, and a global upload date filter (user choices).**
+  (a) **Data**: the model now holds `BeatSaverKey` and `UploadTime` (first BeatSaver upload, Unix s; 0 = unknown) per
+  map, from BeatSaver `/maps/hash/{50 hashes}` (`training/fetch_song_info.py`, cached in data/explore/17_songs; falls
+  back to BeatLeader's cached song `id` / `uploadTime`). Checked first: BL's `uploadTime` matched BeatSaver's `uploaded`
+  within 2 days on 49/50 sampled maps (the 50th had none), key 50/50; BeatSaver returned all 14,361 model songs.
+  "Uploaded" = the map's first upload, not its latest version. (b) **Hover card**: subtitle "mapper · difficulty · year
+  · !bsr key" (user: year + bsr). (c) **Filter scope = recommendations only** (user, option A over "remove from
+  progression"): maps first uploaded before the cutoff are never recommended (Next up, calibration, starters, Explore
+  incl. Improve and Curated, Solo "To improve"), like the pool (D-041); plays on them still count for levels,
+  milestones and achievements, so moving the cutoff never moves the level. Maps with no known date always pass.
+  Already-saved calibration picks keep their map. (d) **UI**: one month slider (user: month precision, slider over
+  year+month dropdowns): far left "Any upload date", then "Uploaded since Jun 2018" … the current month (cutoff = 1st of
+  the month, UTC), shared by Training and Explore, saved as state.json `UploadedSinceUtc` (null = any). User asked for
+  it next to the pool dropdown; that row is full (styles 100 + pool 28), so it sits on its own row right under it on
+  both screens (Claude choice, pending the in-game check). Lists reload once the slider rests 0.4 s.
+- **D-071 — 2026-11-28 — "Unplayed only" toggle in Training (user request; option C).** Next up then lists only maps
+  never cleared. The accuracy (polish) objective keeps its gap, window (D-038 centre, same width) and target rule (peer
+  target at the player's level, else predicted + the next waypoint's residual) but draws new maps instead of cleared
+  ones, ordered like other new maps. User's point, confirmed in code: the accuracy dimension is the pp-weighted average
+  residual of the top plays, so any clear that enters them above the average raises it, replay or not; replays were
+  only the more efficient route (a replay always counts; first attempts land ~0.3% lower, D-055). Rejected: A (fall back
+  to new maps at the player's level when only accuracy is behind: not aimed at the goal), B (empty Next up with a note).
+  Progress, milestones and steps are unchanged; calibration / starters were already new maps. Training only (Explore
+  has its own Improve / Never played modes), saved as state.json `UnplayedOnly`; a toggle beside the upload date slider
+  (`MapCatalog.UnplayedOnly`, set on Training's catalog only).
 
 ## Domain knowledge from the user (authoritative)
 - **AccSaber** is purely accuracy, on easier maps — roughly 0–5★ BL equivalent. "True/Standard/Tech acc" are

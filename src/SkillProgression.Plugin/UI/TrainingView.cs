@@ -85,6 +85,17 @@ internal class TrainingView : ReactiveComponent
     public Action<bool>? OnChooseStart { get; set; }           // true = import from BeatLeader, false = fresh
     public Action<string>? OnFocusChanged { get; set; }
     public Action<MapPool>? OnPoolChanged { get; set; }
+    /// <summary>Upload date filter moved (D-070): null = any date.</summary>
+    public Action<DateTime?>? OnUploadedSinceChanged { get; set; }
+
+    private readonly UploadDateSlider _uploadSlider = new();
+
+    /// <summary>"Unplayed only" (D-071): Next up lists maps never cleared.</summary>
+    public State<bool> UnplayedOnly { get; } = new(false);
+    public Action<bool>? OnUnplayedOnlyChanged { get; set; }
+
+    /// <summary>Shows the saved upload date filter without raising <see cref="OnUploadedSinceChanged"/>.</summary>
+    public void SetUploadedSince(DateTime? since) => _uploadSlider.Set(since);
     public Action<MapRow>? OnPlay { get; set; }
     public Action<MapRow>? OnSkip { get; set; }
     /// <summary>"To Solo" (D-057): play the row's map from the game's Solo menu.</summary>
@@ -97,6 +108,7 @@ internal class TrainingView : ReactiveComponent
 
     protected override GameObject Construct()
     {
+        _uploadSlider.OnChanged = since => OnUploadedSinceChanged?.Invoke(since);
 
         return new Layout
         {
@@ -170,34 +182,58 @@ internal class TrainingView : ReactiveComponent
                                        Padding = new() { top = 1.5f.pt, bottom = 1.5f.pt } },
                     Children =
                     {
+                        // Styles + pool, and the upload date filter under them (D-070): no room beside the pool.
                         new Layout
                         {
-                            FlexController = { AlignItems = Align.Center, Gap = 2.pt },
+                            FlexController = { FlexDirection = FlexDirection.Column, AlignItems = Align.Center, Gap = 1.pt },
                             Children =
                             {
-                                new BsSegmentedControl<string>
+                                new Layout
                                 {
-                                    sEnabled = Pool.Map(p => p != MapPool.AccSaber),
-                                    FlexItem = { Size = new() { x = 100.pt, y = 5.5f.pt } },
-                                    Items = FocusItems,
-                                    sKey = Focus,
-                                    OnKeyChanged = k => OnFocusChanged?.Invoke(k),
+                                    FlexController = { AlignItems = Align.Center, Gap = 2.pt },
+                                    Children =
+                                    {
+                                        new BsSegmentedControl<string>
+                                        {
+                                            sEnabled = Pool.Map(p => p != MapPool.AccSaber),
+                                            FlexItem = { Size = new() { x = 100.pt, y = 5.5f.pt } },
+                                            Items = FocusItems,
+                                            sKey = Focus,
+                                            OnKeyChanged = k => OnFocusChanged?.Invoke(k),
+                                        },
+                                        new BsSegmentedControl<string>
+                                        {
+                                            sEnabled = Pool.Map(p => p == MapPool.AccSaber),
+                                            FlexItem = { Size = new() { x = 100.pt, y = 5.5f.pt } },
+                                            Items = TrackItems,
+                                            sKey = TrackFocus,
+                                            OnKeyChanged = k => OnFocusChanged?.Invoke(k),
+                                        },
+                                        new BsDropdown<MapPool>
+                                        {
+                                            FlexItem = { Size = new() { x = 28.pt, y = 5.5f.pt } },
+                                            ModalParams = new() { MaxVisibleRows = 4 },
+                                            Items = PoolItems,
+                                            sKey = Pool,
+                                            OnKeyChanged = p => { if (p != Pool.Value) { Pool.Value = p; OnPoolChanged?.Invoke(p); } },
+                                        },
+                                    }
                                 },
-                                new BsSegmentedControl<string>
+                                new Layout
                                 {
-                                    sEnabled = Pool.Map(p => p == MapPool.AccSaber),
-                                    FlexItem = { Size = new() { x = 100.pt, y = 5.5f.pt } },
-                                    Items = TrackItems,
-                                    sKey = TrackFocus,
-                                    OnKeyChanged = k => OnFocusChanged?.Invoke(k),
-                                },
-                                new BsDropdown<MapPool>
-                                {
-                                    FlexItem = { Size = new() { x = 28.pt, y = 5.5f.pt } },
-                                    ModalParams = new() { MaxVisibleRows = 4 },
-                                    Items = PoolItems,
-                                    sKey = Pool,
-                                    OnKeyChanged = p => { if (p != Pool.Value) { Pool.Value = p; OnPoolChanged?.Invoke(p); } },
+                                    FlexController = { AlignItems = Align.Center, Gap = 1.5f.pt },
+                                    Children =
+                                    {
+                                        _uploadSlider,
+                                        // D-071: Next up without replays; the accuracy objective uses new maps.
+                                        new Label { Text = "Unplayed only", FontSize = 3f, Color = Dim },
+                                        new BsToggle
+                                        {
+                                            FlexItem = { Size = new() { x = 12.pt, y = 5.pt } },
+                                            sToggled = UnplayedOnly,
+                                            OnToggleStateChanged = on => { if (on != UnplayedOnly.Value) { UnplayedOnly.Value = on; OnUnplayedOnlyChanged?.Invoke(on); } },
+                                        },
+                                    }
                                 },
                             }
                         },

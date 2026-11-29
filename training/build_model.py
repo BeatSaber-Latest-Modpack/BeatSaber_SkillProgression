@@ -1,7 +1,8 @@
 """Assemble model.json (docs/ARCHITECTURE.md, D-026) in the exact shape of SkillProgression.Core.Model.ModelFile.
 
 Inputs (all local, data/explore/*): leaning (06), waypoints + path snapshots (04), pools (05), cached clears (02),
-pool ratings (08), curated (09), peer scores (12, D-058), AccSaber (13, D-061), ScoreSaber (14, D-062), population DB (D-015).
+pool ratings (08), curated (09), peer scores (12, D-058), AccSaber (13, D-061), ScoreSaber (14, D-062), song info (17, D-070),
+population DB (D-015).
 Output: data/model/model.json(.gz). Aggregates only — no per-player records (D-007).
 Run from training/:  .venv/Scripts/python build_model.py
 """
@@ -183,6 +184,15 @@ def curated_maps(maps):
     return extra
 
 
+def add_song_info(maps, info):
+    """BeatSaver key and first upload time (fetch_song_info.py, D-070): the map hover and the upload date filter."""
+    for m in maps:
+        s = info.get(m["Hash"].upper())
+        if s:
+            m["BeatSaverKey"], m["UploadTime"] = s["Key"], s["UploadTime"]
+    return sum(1 for m in maps if m.get("UploadTime"))
+
+
 def popularity(snaps, wps, clears):
     """How many players at (path, waypoint) newly cleared each map during that quarter (D-025 ranking)."""
     snaps = snaps.copy()
@@ -264,6 +274,10 @@ def main():
     curated = curated_maps(maps)
     print(f"curated: {sum(1 for m in maps if m.get('Curated'))} model maps flagged, {len(curated)} unranked maps added")
     maps += curated
+    info_path = os.path.join(out_dir("17_songs"), "songs.json")
+    info = json.load(open(info_path, encoding="utf-8")) if os.path.exists(info_path) else {}
+    print(f"song info: {add_song_info(maps, info)} of {len(maps)} maps with an upload time"
+          + ("" if info else " (run fetch_song_info.py)"))
     model_paths = paths(snaps, wps)
     accuracy_prior = next((p["PushPrior"] for p in model_paths if p["Destination"] == "Accuracy"), 0.5)
     track_paths, accsaber = accsaber_tracks.build(maps, accuracy_prior)

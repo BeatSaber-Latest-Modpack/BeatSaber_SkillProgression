@@ -164,17 +164,20 @@ namespace SkillProgression.Core.Progression
             // Tracks (D-061, user): new maps by the AP they'd add at their target, popularity only breaks ties.
             var gain = PathRules.TrackGain(path, bestPlays, model);
 
-            List<MapRecommendation> NewMaps(double low, double high, double centre) => Diversify(OrderNew(catalog.Recommendable(path)
-                .Where(m => !played.ContainsKey(Key(m)) && m.Ratings.TryGetValue("", out var r) && PathRules.IsRecommendable(catalog, m, r, path, model.Thresholds))
-                .Select(m => (map: m, axis: PathRules.Axis(path, m, m.Ratings[""])))
-                .Where(x => x.axis >= low && x.axis <= high)
-                .Select(x => new MapRecommendation
-                {
-                    Map = Key(x.map), Name = x.map.Name, Mapper = x.map.Mapper, AxisRating = x.axis, Stars = x.map.Ratings[""].Stars, Njs = x.map.Njs, Nps = x.map.Nps,
-                    TargetAccuracy = peers.Target(path, x.map)
-                                     ?? Math.Min(MaxTargetAccuracy, estimator.Expected(x.map, x.map.Ratings[""], path) + accuracyStep),
-                    PeerPopularity = x.map.PeerPopularity.TryGetValue(popularityKey, out var n) ? n : 0,
-                }), centre), catalog, skipped);
+            List<MapRecommendation> NewMaps(double low, double high, double centre) => NewMapsTargeting(low, high, centre,
+                m => peers.Target(path, m) ?? Math.Min(MaxTargetAccuracy, estimator.Expected(m, m.Ratings[""], path) + accuracyStep));
+
+            List<MapRecommendation> NewMapsTargeting(double low, double high, double centre, Func<MapEntry, double> target) =>
+                Diversify(OrderNew(catalog.Recommendable(path)
+                    .Where(m => !played.ContainsKey(Key(m)) && m.Ratings.TryGetValue("", out var r) && PathRules.IsRecommendable(catalog, m, r, path, model.Thresholds))
+                    .Select(m => (map: m, axis: PathRules.Axis(path, m, m.Ratings[""])))
+                    .Where(x => x.axis >= low && x.axis <= high)
+                    .Select(x => new MapRecommendation
+                    {
+                        Map = Key(x.map), Name = x.map.Name, Mapper = x.map.Mapper, AxisRating = x.axis, Stars = x.map.Ratings[""].Stars, Njs = x.map.Njs, Nps = x.map.Nps,
+                        TargetAccuracy = target(x.map),
+                        PeerPopularity = x.map.PeerPopularity.TryGetValue(popularityKey, out var n) ? n : 0,
+                    }), centre), catalog, skipped);
 
             IEnumerable<MapRecommendation> OrderNew(IEnumerable<MapRecommendation> maps, double centre) => gain != null
                 ? maps.OrderByDescending(r => gain(r.AxisRating, r.TargetAccuracy)).ThenByDescending(r => r.PeerPopularity)
@@ -209,7 +212,13 @@ namespace SkillProgression.Core.Progression
             {
                 Kind = ObjectiveKind.Polish, Gap = polishGap, Priority = polishGap * 2 * (1 - pathModel.PushPrior),
                 CurrentValue = state.AccuracyResidual, TargetValue = next.AccuracyResidual, MapCentre = polishCentre,
-                Maps = Diversify(polishCandidates
+                // D-071 "Unplayed only": new maps in the same window, with the same target rule as a replay (peer target
+                // at the player's level, else predicted + the next waypoint's residual). Any clear among the top plays
+                // above the average residual raises it; first attempts just tend to land ~0.3% lower (D-055).
+                Maps = catalog.UnplayedOnly
+                ? NewMapsTargeting(polishCentre - polishWindow, polishCentre + polishWindow, polishCentre,
+                    m => peers.Target(path, m) ?? m.Ratings[""].PredictedAcc + next.AccuracyResidual)
+                : Diversify(polishCandidates
                     .Where(x => Math.Abs(x.axis - polishCentre) <= polishWindow)
                     .Select(x => new MapRecommendation
                     {

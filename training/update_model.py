@@ -15,6 +15,7 @@ Loads data/model/model.json and refreshes it from the platforms' current lists:
   nearest-rank BeatLeader milestone as in the full build. AccSaber track popularity is left empty (only a tiebreak
   after AP gain there, D-061).
 - New curated maps ranked nowhere: ratings only (Explore's Curated pool, D-045).
+- Every map: BeatSaver key and upload time (fetch_song_info.song_info, cached; D-070).
 Unchanged until the next full build: milestones, fitted player levels, style rules, AccSaber / ScoreSaber ladders.
 Run from training/:  .venv/Scripts/python update_model.py   (needs a full build_model.py run after D-064 first:
 levels.csv.gz / band_edges.json). The previous model is kept as data/model/model.<date>.json.gz.
@@ -41,6 +42,7 @@ from fetch_curated import curated_list  # noqa: E402
 from fetch_peer_scores import fetch as fetch_scores  # noqa: E402
 from fetch_pool_ratings import USER_AGENT, WORKERS, fetch as fetch_song, ratings  # noqa: E402
 from fetch_scoresaber import leaderboards as fetch_ss_leaderboards  # noqa: E402
+from fetch_song_info import song_info  # noqa: E402
 from profiles import DESTINATIONS, path_plays  # noqa: E402
 
 MODEL_DIR = build_model.OUT_DIR
@@ -196,6 +198,9 @@ def main():
     for k, d in acc.items():
         ranked_time[k] = min(ranked_time.get(k) or 2**40, unix(d.get("rankedAt", "")) or 2**40)
     add_peers_and_popularity(fresh, bl, songs, acc, ranked_time, model)
+
+    with_time = build_model.add_song_info(by_key.values(), song_info([m["Hash"] for m in by_key.values()]))
+    print(f"song info: {with_time} of {len(by_key)} maps with an upload time")
 
     for m in by_key.values():
         m.pop("_lb", None)

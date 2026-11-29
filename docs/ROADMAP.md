@@ -179,3 +179,20 @@ Outstanding / known gaps:
 - 2026-11-22 (cont.): Calibration / starter targets too high (97.58% on an easy map; D-069): now the map's peer curve
   at the typical player's level, capped at the player's own. 174 + 35 tests, anchors 11/11, plugin copied.
   **Awaiting in-game test** (Next up targets around 92% on the easiest Midspeed maps; new calibration picks likewise).
+  Test zip in data/release updated (Release build of the current working tree: D-068, D-069; model and bundled mods
+  unchanged), previous one kept as .2026-11-22-2045.zip.
+- 2026-11-28: Upload year + bsr on the map hover card and a global upload date filter (D-070): month slider under
+  the style / pool row in Training and Explore, recommendations only. New `training/fetch_song_info.py` (all 14,361
+  songs from BeatSaver); build_model / update_model write `BeatSaverKey` + `UploadTime`. 175 + 35 tests, plugin
+  copied. Model updated the same day with update_model.py: every map (33,549) has a key and upload time; also +51
+  maps (1 newly ranked), 14 dropped; anchors 11/11, check-peers OK; previous model kept as
+  model.2026-11-28-2219.json.gz (release zip not updated). **Awaiting in-game test** (slider row fits on both screens without pushing the
+  lists; dragging reloads once; filter persists after restart; hover shows "· 2021 · !bsr 12ac5").
+- 2026-11-28 (cont.): "Unplayed only" toggle in Training (D-071): beside the upload date slider; Next up's accuracy
+  rows become new maps in the same window with the same targets. 176 + 35 tests, anchors 11/11, plugin copied.
+  **Awaiting in-game test** (toggle on: no "best" rows in Next up, accuracy rows say "Accuracy objective" with
+  0.00% → target; toggle off restores replays; setting persists; slider + label + toggle fit on one row).
+- 2026-11-28 (cont.): In-game review fixes: upload date slider was built 0 wide (Reactive builds in the base
+  constructor; width now a constant, TECH_FINDINGS); Training's "No maps to recommend" line now clears when a filter /
+  pool / style change brings maps back; rating back in the row title after the mapper (gold; user request), following the
+  pool like the goal line: ScoreSaber stars, AccSaber "Complexity", else BeatLeader stars (live when loaded). Plugin copied. **Awaiting in-game test** (row title still fits on one line).

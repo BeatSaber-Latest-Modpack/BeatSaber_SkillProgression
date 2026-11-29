@@ -71,6 +71,29 @@ public class MapPoolTests
         Assert.False(PathRules.IsRecommendable(catalog, highPass, highPass.Ratings[""], "Accuracy", t));
     }
 
+    [Fact]
+    public void Upload_date_filter_hides_older_maps_from_recommendations_only()
+    {
+        var t = new DestinationThresholds();
+        var old = Map(5, 2, 3, "acc");
+        old.UploadTime = Unix(2019, 12, 31, 23);
+        var recent = Map(5, 2, 3, "acc");
+        recent.UploadTime = Unix(2020, 1, 1, 0);
+        var unknown = Map(5, 2, 3, "acc"); // no upload time: always kept
+        var catalog = new MapCatalog(new[] { old, recent, unknown }) { UploadedSince = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc) };
+
+        Assert.Equal(new[] { recent, unknown }, catalog.Recommendable("Accuracy"));
+        Assert.False(catalog.IsRecommendable(old, "Accuracy"));
+        Assert.False(PathRules.IsRecommendable(catalog, old, old.Ratings[""], "Accuracy", t));
+        Assert.True(PathRules.IsRecommendable(catalog, recent, recent.Ratings[""], "Accuracy", t));
+        Assert.NotNull(catalog.Rate(Play(old, 0.95))); // plays on older maps still count (D-070)
+        catalog.UploadedSince = null;
+        Assert.Equal(3, catalog.Recommendable("Accuracy").Count());
+    }
+
+    private static long Unix(int year, int month, int day, int hour) =>
+        new DateTimeOffset(year, month, day, hour, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds();
+
     private static MapEntry Curated(MapEntry map)
     {
         map.RankedBeatLeader = false;

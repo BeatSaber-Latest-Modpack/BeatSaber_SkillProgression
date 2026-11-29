@@ -238,6 +238,32 @@ public class ProgressionTests
     }
 
     [Fact]
+    public void Unplayed_only_aims_the_accuracy_objective_at_new_maps_in_the_same_window()
+    {
+        // D-071: same objectives and gaps, but the accuracy rows are new maps around the player's level, same target rule.
+        var played = Enumerable.Range(0, 10).Select(i => Map(10, 8.5, 4, "speed", predictedAcc: 0.95)).ToList();
+        var nearby = Map(10, 8.6, 4, "speed", predictedAcc: 0.96);
+        var far = Map(8, 7.0, 4, "speed");
+        var model = SpeedModel(played.Concat(new[] { nearby, far }));
+        var catalog = new MapCatalog(model.Maps);
+        var best = played.Select(m => catalog.Rate(Play(m, 0.88))!).ToList();
+        var normal = PathAnalyzer.Analyze("Speed", best, model, catalog)!;
+
+        catalog.UnplayedOnly = true;
+        var progress = PathAnalyzer.Analyze("Speed", best, model, catalog)!;
+
+        var polish = progress.Objectives.Single(o => o.Kind == ObjectiveKind.Polish);
+        Assert.Equal(normal.Objectives.Single(o => o.Kind == ObjectiveKind.Polish).Gap, polish.Gap, 9);
+        var row = Assert.Single(polish.Maps);
+        Assert.Equal(nearby.Hash, row.Map.Hash);
+        Assert.Null(row.CurrentAccuracy);
+        Assert.Equal(0.96 - 0.06, row.TargetAccuracy, 9); // predicted + the next waypoint's residual, as on a replay
+        var nextUp = TrainingPlanner.NextUp(progress, Array.Empty<PlayRecord>(), new HashSet<SkillProgression.Core.Maps.MapKey>());
+        Assert.NotEmpty(nextUp);
+        Assert.DoesNotContain(nextUp, n => played.Any(m => m.Hash == n.Recommendation.Map.Hash));
+    }
+
+    [Fact]
     public void Above_the_next_waypoint_difficulty_polish_picks_maps_around_it()
     {
         // D-038: difficulty ~10 is past the next waypoint's 9.0: polish on the ~9.0 maps, not the player's harder ones.

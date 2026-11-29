@@ -61,6 +61,7 @@ internal class ExploreViewController : ViewController
                         : ScoreSaberStyles.Style(current));
                     _ = LoadAsync();
                 },
+                OnUploadedSinceChanged = since => { _service.SetUploadedSince(since); _ = LoadAsync(); },
             };
             _view.Use(transform);
             _view.WithRectExpand();
@@ -69,6 +70,7 @@ internal class ExploreViewController : ViewController
         if (addedToHierarchy && _view != null)
         {
             _view.Pool.Value = _curated ? MapPool.Curated : _service.State.MapPool;
+            _view.SetUploadedSince(_service.State.UploadedSinceUtc);
             _view.Select(DefaultStyle(_view.Pool.Value));
             _ = LoadAsync();
         }

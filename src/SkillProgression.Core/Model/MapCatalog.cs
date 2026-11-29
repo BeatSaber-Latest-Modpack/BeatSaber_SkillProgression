@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SkillProgression.Core.Maps;
 using SkillProgression.Core.Plays;
@@ -60,15 +61,34 @@ namespace SkillProgression.Core.Model
         /// <summary>Pool recommendations come from (D-041). Rating plays always uses every map.</summary>
         public MapPool Pool { get; set; } = MapPool.BeatLeader;
 
-        /// <summary>Maps that may be recommended on a path: those of the selected pool (AccSaber: Accuracy only).</summary>
+        /// <summary>
+        /// Upload date filter (D-070): maps first uploaded before this are never recommended; null = any date. Like the
+        /// pool it only limits recommendations: plays on older maps still count. Maps with no known upload time pass.
+        /// </summary>
+        public DateTime? UploadedSince { get; set; }
+
+        /// <summary>
+        /// Training's "Unplayed only" (D-071): the accuracy objective recommends new maps instead of the player's cleared
+        /// ones (same difficulty window and target rule), so Next up lists maps never cleared. Progress is measured the same.
+        /// </summary>
+        public bool UnplayedOnly { get; set; }
+
+        public bool PassesUploadFilter(MapEntry map) =>
+            UploadedSince is not DateTime since || map.UploadTime <= 0
+            || map.UploadTime >= (long)(since.ToUniversalTime() - UnixEpoch).TotalSeconds;
+
+        private static readonly DateTime UnixEpoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        /// <summary>Maps that may be recommended on a path: those of the selected pool (AccSaber: Accuracy only) and upload date filter.</summary>
         public IEnumerable<MapEntry> Recommendable(string path)
         {
             var pool = MapPools.Effective(Pool, path);
             foreach (var m in _maps.Values)
-                if (MapPools.Contains(pool, m)) yield return m;
+                if (MapPools.Contains(pool, m) && PassesUploadFilter(m)) yield return m;
         }
 
-        public bool IsRecommendable(MapEntry map, string path) => MapPools.Contains(MapPools.Effective(Pool, path), map);
+        public bool IsRecommendable(MapEntry map, string path) =>
+            MapPools.Contains(MapPools.Effective(Pool, path), map) && PassesUploadFilter(map);
 
         /// <summary>
         /// Rates a play: effective ratings of its speed modifier (falling back to nomod when the modifier variant is

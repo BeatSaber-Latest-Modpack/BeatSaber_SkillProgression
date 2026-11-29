@@ -111,6 +111,13 @@ Store BL leaderboard id, SS leaderboard id, AccSaber diff uuid as attributes. Pi
 exotic SS modes (`SoloStandard-PinkPlay_Controllable`).
 Offline aggregators: SongDetailsCache (installed, SS+BL stars, ranked states), BeatSaver API (`stars`, `blStars`).
 
+## BeatSaver map keys and upload dates (D-070, verified 2026-11-28)
+`GET https://api.beatsaver.com/maps/hash/{h1,h2,…}` (lowercase hashes, comma-separated, **up to 50**): object keyed by
+hash; unknown hashes are left out; with a single hash the response is the map itself (not keyed). Map: `id` = key
+(bsr), `uploaded` = first upload (ISO), `versions[].createdAt` = that version (later for updated maps). 14,361 songs
+in ~290 requests (0.2 s apart), none missing. BeatLeader's song object has `id` (key, sometimes with a trailing
+"x…" suffix BeatLeader adds) and `uploadTime` (Unix s; matched `uploaded` within 2 days on 49/50, one was 0).
+
 ## BeatSaver curated maps (D-045, verified 2026-11-11)
 `GET https://api.beatsaver.com/search/text/{page}?curated=true&sortOrder=Curated&pageSize=100` (0-based page, newest
 curation first, **100 per page max**; `info.pages` is computed for 20 per page whatever `pageSize` is — stop at the
