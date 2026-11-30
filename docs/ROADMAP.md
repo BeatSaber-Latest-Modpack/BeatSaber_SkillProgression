@@ -205,3 +205,15 @@ Outstanding / known gaps:
   Test zip in data/release updated (plugin only; model and bundled mods unchanged), previous one kept as
   .2026-11-28-2249.zip. **Awaiting in-game test** (No Fail clear without reaching 0 energy leaves the tab; one that
   reaches 0 stays).
+- 2026-11-28 (cont.): Bundled BeatLeader (user request): BFS/BSF also scale JD by the real NJS multiplier (x1.1 / x1.25)
+  so reaction time stays the same (uncommitted in the BeatLeader worktree; tools/dev-env/README.md). Installed in the
+  dev instance; test zip in data/release updated (BeatLeader.dll/.pdb + INSTALL.txt line only), previous one kept as
+  .2026-11-28-2310.zip. **Awaiting in-game test** (BFS JD ~1.1x with and without JDFixer; NJS events; BFS replay with
+  "load player JD" on and off).
+- 2026-11-29: Unplayed only keeps a map first played through the plugin, first in its list with the same target, until
+  the target is reached (D-071 addendum; reproduced on the dev instance's data with an AccSaber Standard Acc at-level
+  row). No Fail left out of clears whose energy never reached 0, so they earn AccSaber AP and peer targets (D-072). The
+  temporary pause diagnostics were removed: the one auto-paused start logged was the game's own HMD-unmounted pause
+  (headset presence sensor during loading), not the plugin. Installed in the dev instance; in-game test OK (user).
+  Test zip in data/release updated (Release build of the plugin only; model and bundled mods unchanged), previous one
+  kept as .2026-11-28-2347.zip.

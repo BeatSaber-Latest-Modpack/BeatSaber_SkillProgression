@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SkillProgression.Core.Maps;
 
 namespace SkillProgression.Core.Plays
@@ -50,6 +51,16 @@ namespace SkillProgression.Core.Plays
                 return found;
             }
         }
+    }
+
+    public static class NoFail
+    {
+        /// <summary>
+        /// Modifiers of a clear whose energy never reached 0: No Fail never applied, so it is left out, as BeatLeader stores
+        /// the score (user, 2026-11-29: NF on plugin / Solo clears had them excluded from AccSaber AP and peer targets).
+        /// </summary>
+        public static IReadOnlyList<string> PassModifiers(IEnumerable<string> codes) =>
+            codes.Where(c => !string.Equals(c.Trim(), "NF", StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
     public static class SpeedModifiers

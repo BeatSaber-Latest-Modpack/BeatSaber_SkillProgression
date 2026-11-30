@@ -49,10 +49,11 @@ namespace SkillProgression.Data.Plays
             }
         }
 
+        /// <summary>Only clears whose energy never reached 0 are stored, so NF is left out (also on older entries).</summary>
         public IReadOnlyList<PlayEvidence> All()
         {
             lock (_lock)
-                return Read().Select(e => new PlayEvidence(Key(e), e.Accuracy, e.Modifiers, e.TimeUtc, EvidenceSource.LocalSolo)).ToList();
+                return Read().Select(e => new PlayEvidence(Key(e), e.Accuracy, NoFail.PassModifiers(e.Modifiers), e.TimeUtc, EvidenceSource.LocalSolo)).ToList();
         }
 
         private static MapKey Key(Entry e) => new MapKey(e.Hash, e.Characteristic, e.Difficulty);

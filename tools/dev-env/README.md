@@ -21,6 +21,10 @@ Installed into the existing 1.40.8 instance (D-016). Backup/restore: `data/dev-e
 - Built with `-p:BeatSaberDir=<1.40.8 instance>` and the copy/zip flags disabled; installed by hand to `Plugins/BeatLeader.dll`.
 - Backups (data/dev-env, not in git): `backup-beatleader-r2-2026-11-11/` (the previous Reactive v2 dev build) and
   `beatleader-r2-mc-1408.bundle` (the branch; needs `r2-1408` from `beatleader-r2-1408.bundle` as its base).
+- 2026-11-28, uncommitted in the worktree: BFS/BSF also scale JD by the real NJS multiplier (x1.1 / x1.25), so the
+  player's reaction time stays the same. `NJSPatch` became a postfix on `VariableMovementDataProvider.Init` that runs after
+  the game and JDFixer have computed the 1x JD, and replays that load the recorded JD keep it (`JumpDistanceTweak`).
+  Installed 2026-11-28 (previous DLL in `data/dev-env/backup-beatleader-bfsjd-2026-11-28/`); not yet tested in-game.
 - In-game 2026-11-11 (user): mostly works in normal use; not specifically tested: Dance event UI (ported to v2),
   eye-tracking settings, Vivify/Heck rewind, ModifiersCore speed modifiers.
 

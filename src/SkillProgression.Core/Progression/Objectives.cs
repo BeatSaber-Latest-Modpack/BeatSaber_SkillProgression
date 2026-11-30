@@ -164,35 +164,44 @@ namespace SkillProgression.Core.Progression
             // Tracks (D-061, user): new maps by the AP they'd add at their target, popularity only breaks ties.
             var gain = PathRules.TrackGain(path, bestPlays, model);
 
-            List<MapRecommendation> NewMaps(double low, double high, double centre) => NewMapsTargeting(low, high, centre,
-                m => peers.Target(path, m) ?? Math.Min(MaxTargetAccuracy, estimator.Expected(m, m.Ratings[""], path) + accuracyStep));
+            List<MapRecommendation> NewMaps(double low, double high, double centre, bool keepStarted = true) => NewMapsTargeting(low, high, centre,
+                m => peers.Target(path, m) ?? Math.Min(MaxTargetAccuracy, estimator.Expected(m, m.Ratings[""], path) + accuracyStep), keepStarted);
 
-            List<MapRecommendation> NewMapsTargeting(double low, double high, double centre, Func<MapEntry, double> target) =>
-                Diversify(OrderNew(catalog.Recommendable(path)
-                    .Where(m => !played.ContainsKey(Key(m)) && m.Ratings.TryGetValue("", out var r) && PathRules.IsRecommendable(catalog, m, r, path, model.Thresholds))
-                    .Select(m => (map: m, axis: PathRules.Axis(path, m, m.Ratings[""])))
+            // D-071 addendum (Unplayed only): a map first played through the plugin stays, first and with the same target,
+            // until that target is reached ("Try again"); not on clear objectives, where the clear was the goal.
+            List<MapRecommendation> NewMapsTargeting(double low, double high, double centre, Func<MapEntry, double> target, bool keepStarted = true)
+            {
+                var candidates = catalog.Recommendable(path)
+                    .Where(m => m.Ratings.TryGetValue("", out var r) && PathRules.IsRecommendable(catalog, m, r, path, model.Thresholds))
+                    .Select(m => (map: m, axis: PathRules.Axis(path, m, m.Ratings[""]), best: played.TryGetValue(Key(m), out var p) ? p : null))
+                    .Where(x => x.best == null || keepStarted && catalog.UnplayedOnly && catalog.StartedInPlugin.Contains(Key(x.map)))
                     .Where(x => x.axis >= low && x.axis <= high)
                     .Select(x => new MapRecommendation
                     {
                         Map = Key(x.map), Name = x.map.Name, Mapper = x.map.Mapper, AxisRating = x.axis, Stars = x.map.Ratings[""].Stars, Njs = x.map.Njs, Nps = x.map.Nps,
-                        TargetAccuracy = target(x.map),
+                        TargetAccuracy = target(x.map), CurrentAccuracy = x.best?.Accuracy,
                         PeerPopularity = x.map.PeerPopularity.TryGetValue(popularityKey, out var n) ? n : 0,
-                    }), centre), catalog, skipped);
+                    })
+                    .Where(r => r.CurrentAccuracy == null || r.CurrentAccuracy < r.TargetAccuracy)
+                    .ToList();
+                return Diversify(candidates.Where(r => r.CurrentAccuracy != null).OrderBy(r => r.CurrentAccuracy - r.TargetAccuracy)
+                    .Concat(OrderNew(candidates.Where(r => r.CurrentAccuracy == null), centre)), catalog, skipped);
+            }
 
             IEnumerable<MapRecommendation> OrderNew(IEnumerable<MapRecommendation> maps, double centre) => gain != null
                 ? maps.OrderByDescending(r => gain(r.AxisRating, r.TargetAccuracy)).ThenByDescending(r => r.PeerPopularity)
                 : maps.OrderByDescending(r => r.PeerPopularity).ThenBy(r => Math.Abs(r.AxisRating - centre));
 
             // Tracks: new maps only around the player's own complexity, for the AP they add (no "clear harder maps").
-            var push = track ? AtLevel(state, current, next, pathModel, NewMaps)
+            var push = track ? AtLevel(state, current, next, pathModel, (l, h, c) => NewMaps(l, h, c))
                 : pushGap > 0
                 ? new Objective
                 {
                     Kind = ObjectiveKind.Push, Gap = pushGap, Priority = pushGap * 2 * pathModel.PushPrior,
                     CurrentValue = state.Difficulty, TargetValue = nextD, MapCentre = nextD,
-                    Maps = NewMaps(state.Difficulty - step, nextD + step, nextD),
+                    Maps = NewMaps(state.Difficulty - step, nextD + step, nextD, keepStarted: false),
                 }
-                : AtLevel(state, current, next, pathModel, NewMaps);
+                : AtLevel(state, current, next, pathModel, (l, h, c) => NewMaps(l, h, c));
 
             // D-038: the next waypoint's accuracy is what its players reach on maps of its typical difficulty. A player
             // already above that difficulty polishes around it (easier maps), not at their own harder level, where

@@ -278,6 +278,7 @@ internal sealed class ProgressionService
             var log = _playLog.ReadAll(out _);
             var evidence = Evidence(log);
             var skipped = State.SkippedKeys();
+            _engine!.Catalog.StartedInPlugin = TrainingPlanner.StartedInPlugin(log, evidence.Concat(_scoreSaberScores));
             // AccSaber tracks too, whatever the pool: their milestones count as achievements (D-061).
             var report = _engine!.Analyze(evidence, Destinations.All.Concat(AccSaberTracks.All), Since, skipped: skipped);
             // ScoreSaber styles on ScoreSaber's own scores (D-062), whatever the pool, so their milestones accrue too.
@@ -596,6 +597,8 @@ internal sealed class ProgressionService
         return report.Leaning.Count > 0 ? report.Leaning.OrderByDescending(kv => kv.Value).First().Key : Destinations.Midspeed;
     }
 
+    /// <summary>NF is left out like on BeatLeader: evidence is passes only (<see cref="PlayRecord.IsPass"/>, energy never
+    /// reached 0); the path-relevance check also rates other plays, where NF doesn't matter.</summary>
     private static PlayEvidence ToEvidence(PlayRecord p) =>
-        new(new MapKey(p.Hash, p.Characteristic, p.Difficulty), p.Accuracy, p.Modifiers, p.PlayedAtUtc, EvidenceSource.LocalPlayLog);
+        new(new MapKey(p.Hash, p.Characteristic, p.Difficulty), p.Accuracy, NoFail.PassModifiers(p.Modifiers), p.PlayedAtUtc, EvidenceSource.LocalPlayLog);
 }

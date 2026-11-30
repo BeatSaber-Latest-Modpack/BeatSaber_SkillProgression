@@ -73,6 +73,12 @@ namespace SkillProgression.Core.Model
         /// </summary>
         public bool UnplayedOnly { get; set; }
 
+        /// <summary>
+        /// With <see cref="UnplayedOnly"/>: cleared maps first played through the plugin (D-071 addendum). The accuracy
+        /// objective keeps them, like a replay, until their target is reached, so "Try again" still finds the map.
+        /// </summary>
+        public ISet<MapKey> StartedInPlugin { get; set; } = new HashSet<MapKey>();
+
         public bool PassesUploadFilter(MapEntry map) =>
             UploadedSince is not DateTime since || map.UploadTime <= 0
             || map.UploadTime >= (long)(since.ToUniversalTime() - UnixEpoch).TotalSeconds;

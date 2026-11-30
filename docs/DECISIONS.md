@@ -705,6 +705,20 @@ Format: ID — date — decision — rationale. Open questions listed below with
   Progress, milestones and steps are unchanged; calibration / starters were already new maps. Training only (Explore
   has its own Improve / Never played modes), saved as state.json `UnplayedOnly`; a toggle beside the upload date slider
   (`MapCatalog.UnplayedOnly`, set on Training's catalog only).
+  **Addendum 2026-11-29 (user; option A):** a clear under the target made the map vanish ("Try again or skip" with
+  nothing to retry). Maps whose first attempt (clear or fail) is in the plugin play log, with no BeatLeader / ScoreSaber
+  / Solo score more than 5 min before it (`TrainingPlanner.StartedInPlugin` → `MapCatalog.StartedInPlugin`), now stay
+  in the new-map list they came from (accuracy objective, at-level / AccSaber track "New map" rows) — first, same
+  window and target rule — until the target is reached; misses (D-030) and skips (D-029) apply as usual. Not on
+  "Clear this map" rows: the clear was the goal. (First version kept them only in the accuracy objective's window;
+  in-game 2026-11-29 an AccSaber Standard Acc at-level row still vanished, the window being around 7.7 vs 9.3.) Maps cleared before outside the plugin stay excluded. Explore plays count as
+  plugin plays (the log doesn't record which screen started a play). Rejected: B (freeze the cleared set when the
+  toggle is turned on: extra state, confusing on/off), C (keep only the last map until leaving the result screen).
+- **D-072 — 2026-11-29 — No Fail left out of clears whose energy never reached 0 (user).** The play log keeps the
+  game's modifiers (NF included), but plugin plays and Solo clears become scores without NF
+  (`NoFail.PassModifiers`), as BeatLeader stores them. Before, NF made them earn no AccSaber AP (banned modifier) and
+  not comparable with peers (D-058), and a plugin play could stay the map's best over its BeatLeader copy (float
+  rounding), so this lasted after the sync too. Soft fails are not scores anyway (D-030 / D-049).
 
 ## Domain knowledge from the user (authoritative)
 - **AccSaber** is purely accuracy, on easier maps — roughly 0–5★ BL equivalent. "True/Standard/Tech acc" are

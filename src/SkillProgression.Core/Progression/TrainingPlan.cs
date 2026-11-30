@@ -157,6 +157,28 @@ namespace SkillProgression.Core.Progression
             return misses;
         }
 
+        /// <summary>Clock and submission delay between a plugin play and the BeatLeader / ScoreSaber score it posts.</summary>
+        public static readonly TimeSpan ScoreTimeTolerance = TimeSpan.FromMinutes(5);
+
+        /// <summary>
+        /// "Unplayed only" (D-071 addendum): maps whose first attempt (clear or fail) was made through the plugin, i.e.
+        /// with no score from elsewhere before it. They stay in Next up until their target is reached.
+        /// </summary>
+        /// <param name="evidence">Every score; plugin play log entries are ignored here.</param>
+        public static ISet<MapKey> StartedInPlugin(IEnumerable<PlayRecord> playLog, IEnumerable<PlayEvidence> evidence)
+        {
+            var first = new Dictionary<MapKey, DateTime>();
+            foreach (var p in playLog.Where(p => !p.Practice && (p.Outcome == PlayOutcome.Cleared || p.Outcome == PlayOutcome.Failed)))
+            {
+                var key = new MapKey(p.Hash, p.Characteristic, p.Difficulty);
+                if (!first.TryGetValue(key, out var t) || p.PlayedAtUtc < t) first[key] = p.PlayedAtUtc;
+            }
+            foreach (var e in evidence)
+                if (e.Source != EvidenceSource.LocalPlayLog && first.TryGetValue(e.Map, out var t) && e.TimeUtc < t - ScoreTimeTolerance)
+                    first.Remove(e.Map);
+            return new HashSet<MapKey>(first.Keys);
+        }
+
         private static bool Matches(PlayRecord p, MapKey map) =>
             string.Equals(p.Hash, map.Hash, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(p.Difficulty, map.Difficulty, StringComparison.OrdinalIgnoreCase) &&

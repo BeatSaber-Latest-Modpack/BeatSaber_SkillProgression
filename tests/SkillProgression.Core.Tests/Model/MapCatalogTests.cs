@@ -46,4 +46,15 @@ public class MapCatalogTests
     [Fact]
     public void Superfast_wins_over_other_speed_modifiers() =>
         Assert.Equal("SF", Play(Map(1, 1, 1), 0.9, "SS", "SF", "FS").SpeedModifier);
+
+    [Fact]
+    public void A_no_fail_clear_that_never_reached_0_energy_counts_like_its_beatleader_score()
+    {
+        // User 2026-11-29: NF left out, so the play earns AccSaber AP and is comparable with peers.
+        var modifiers = SkillProgression.Core.Plays.NoFail.PassModifiers(new[] { "NF", "FS", " nf " });
+        Assert.Equal(new[] { "FS" }, modifiers);
+        var play = Play(Map(1, 1, 1), 0.9, SkillProgression.Core.Plays.NoFail.PassModifiers(new[] { "NF" }).ToArray());
+        Assert.True(SkillProgression.Core.Profiles.AccSaberTracks.Counts(play));
+        Assert.True(SkillProgression.Core.Progression.PeerTargets.Comparable(play));
+    }
 }

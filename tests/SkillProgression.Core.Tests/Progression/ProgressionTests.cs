@@ -264,6 +264,69 @@ public class ProgressionTests
     }
 
     [Fact]
+    public void Unplayed_only_keeps_a_map_started_in_the_plugin_until_its_target_is_reached()
+    {
+        // D-071 addendum: a clear under the target on a map first played through the plugin keeps it ("Try again").
+        var played = Enumerable.Range(0, 10).Select(i => Map(10, 8.5, 4, "speed", predictedAcc: 0.95)).ToList();
+        var nearby = Map(10, 8.6, 4, "speed", predictedAcc: 0.96);
+        var elsewhere = Map(10, 8.6, 4, "speed", predictedAcc: 0.96);
+        var model = SpeedModel(played.Concat(new[] { nearby, elsewhere }));
+        var catalog = new MapCatalog(model.Maps) { UnplayedOnly = true };
+        var at = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc);
+        PlayRecord Attempt(MapEntry m, double acc) => new()
+        {
+            PlayedAtUtc = at, Hash = m.Hash, Characteristic = m.Characteristic, Difficulty = m.Difficulty,
+            Outcome = PlayOutcome.Cleared, Accuracy = acc,
+        };
+        PlayEvidence Local(MapEntry m, double acc) =>
+            new(new SkillProgression.Core.Maps.MapKey(m.Hash, m.Characteristic, m.Difficulty), acc, null, at, EvidenceSource.LocalPlayLog);
+        // "elsewhere" already had a BeatLeader score before its plugin attempt (Play() is dated 2026-01-01).
+        var evidence = played.Select(m => Play(m, 0.88)).Concat(new[] { Local(nearby, 0.85), Local(elsewhere, 0.85), Play(elsewhere, 0.80) }).ToList();
+        var log = new[] { Attempt(nearby, 0.85), Attempt(elsewhere, 0.85) };
+
+        catalog.StartedInPlugin = TrainingPlanner.StartedInPlugin(log, evidence);
+        Assert.Equal(new[] { nearby.Hash }, catalog.StartedInPlugin.Select(k => k.Hash));
+        var best = ProfileBuilder.BestPerMap(evidence.Select(catalog.Rate).Select(r => r!).ToList());
+        var polish = PathAnalyzer.Analyze("Speed", best, model, catalog)!.Objectives.Single(o => o.Kind == ObjectiveKind.Polish);
+        var row = Assert.Single(polish.Maps);
+        Assert.Equal(nearby.Hash, row.Map.Hash);
+        Assert.Equal(0.85, row.CurrentAccuracy!.Value, 9);
+        Assert.True(row.TargetAccuracy > 0.85);
+
+        // Reaching the target drops it, like any replay.
+        var reached = evidence.Concat(new[] { Local(nearby, 0.99) }).ToList();
+        best = ProfileBuilder.BestPerMap(reached.Select(catalog.Rate).Select(r => r!).ToList());
+        var after = PathAnalyzer.Analyze("Speed", best, model, catalog)!.Objectives.SingleOrDefault(o => o.Kind == ObjectiveKind.Polish);
+        Assert.DoesNotContain(after?.Maps ?? new List<MapRecommendation>(), r => r.Map.Hash == nearby.Hash);
+    }
+
+    [Fact]
+    public void Unplayed_only_keeps_a_new_map_row_started_in_the_plugin_with_its_target()
+    {
+        // D-071 addendum (in-game 2026-11-29): an at-level "New map" row cleared under its target stays in its own list,
+        // first and with the same target, even when the accuracy objective's window is elsewhere.
+        var played = Enumerable.Range(0, 5).Select(i => Map(10, 9.2, 4, "speed", predictedAcc: 0.95)).ToList();
+        var atLevel = Enumerable.Range(0, 3).Select(i => Map(10, 9.4, 4, "speed")).ToList();
+        var model = SpeedModel(played.Concat(atLevel));
+        var catalog = new MapCatalog(model.Maps) { UnplayedOnly = true };
+        var best = played.Select(m => catalog.Rate(Play(m, 0.88))!).ToList();
+        var before = PathAnalyzer.Analyze("Speed", best, model, catalog)!.Objectives.Single(o => o.AtLevel)
+            .Maps.Single(r => r.Map.Hash == atLevel[0].Hash);
+
+        var at = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc);
+        var key = new SkillProgression.Core.Maps.MapKey(atLevel[0].Hash, atLevel[0].Characteristic, atLevel[0].Difficulty);
+        catalog.StartedInPlugin = new HashSet<SkillProgression.Core.Maps.MapKey> { key };
+        var attempt = catalog.Rate(new PlayEvidence(key, before.TargetAccuracy - 0.01, new[] { "NF" }, at, EvidenceSource.LocalPlayLog))!;
+        var push = PathAnalyzer.Analyze("Speed", best.Append(attempt).ToList(), model, catalog)!.Objectives.Single(o => o.AtLevel);
+
+        Assert.Equal(atLevel[0].Hash, push.Maps[0].Map.Hash);
+        Assert.Equal(before.TargetAccuracy - 0.01, push.Maps[0].CurrentAccuracy!.Value, 9);
+        // Same rule, recomputed: the attempt itself nudges the estimate a little on this tiny history.
+        Assert.InRange(push.Maps[0].TargetAccuracy, before.TargetAccuracy - 0.002, before.TargetAccuracy + 0.002);
+        Assert.True(push.Maps[0].TargetAccuracy > push.Maps[0].CurrentAccuracy);
+    }
+
+    [Fact]
     public void Above_the_next_waypoint_difficulty_polish_picks_maps_around_it()
     {
         // D-038: difficulty ~10 is past the next waypoint's 9.0: polish on the ~9.0 maps, not the player's harder ones.
