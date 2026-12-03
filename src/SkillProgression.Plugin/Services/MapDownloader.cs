@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -23,7 +25,45 @@ internal sealed class MapDownloader
 
     public async Task DownloadAsync(string hash, CancellationToken ct = default)
     {
-        if (IsDownloaded(hash)) return;
+        var failed = await DownloadAllAsync(new[] { (hash, "") }, null, ct);
+        if (failed.Count > 0) throw failed[0].Error;
+    }
+
+    /// <summary>
+    /// Downloads every missing map, then refreshes SongCore once at the end instead of after each map. A map that fails
+    /// doesn't stop the others: it is returned with its error.
+    /// </summary>
+    /// <param name="onDownloading">Called with each map's name before it downloads (status text).</param>
+    public async Task<IReadOnlyList<(string Name, Exception Error)>> DownloadAllAsync(
+        IEnumerable<(string Hash, string Name)> maps, Action<string>? onDownloading = null, CancellationToken ct = default)
+    {
+        var failed = new List<(string Name, Exception Error)>();
+        var extracted = new List<(string Hash, string Name)>();
+        foreach (var map in maps.Where(m => !IsDownloaded(m.Hash)).GroupBy(m => m.Hash.ToLowerInvariant()).Select(g => g.First()))
+        {
+            ct.ThrowIfCancellationRequested();
+            onDownloading?.Invoke(map.Name);
+            try
+            {
+                await FetchAsync(map.Hash, ct);
+                extracted.Add(map);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                failed.Add((map.Name, e));
+            }
+        }
+        if (extracted.Count == 0) return failed;
+
+        await RefreshAsync(ct);
+        foreach (var map in extracted.Where(m => !IsDownloaded(m.Hash)))
+            failed.Add((map.Name, new InvalidDataException("The map was downloaded but SongCore could not load it.")));
+        return failed;
+    }
+
+    /// <summary>Downloads a map from BeatSaver and extracts it into CustomLevels (not yet registered with SongCore).</summary>
+    private async Task FetchAsync(string hash, CancellationToken ct)
+    {
         var lower = hash.ToLowerInvariant();
 
         // Metadata gives the folder name; the zip itself comes from the CDN.
@@ -43,12 +83,29 @@ internal sealed class MapDownloader
 
         var folder = Path.Combine(CustomLevelPathHelper.customLevelsDirectoryPath, Sanitize($"{key} ({name} - {mapper})"));
         await Task.Run(() => Extract(bytes, folder), ct);
+    }
 
-        // Register with SongCore and wait until the level is loaded. RefreshSongs is ignored while a load is running
+    private static async Task RefreshAsync(CancellationToken ct)
+    {
+        // Register with SongCore and wait until the levels are loaded. RefreshSongs is ignored while a load is running
         // (e.g. the startup scan), and that load may have listed the folders before ours existed: wait for it first.
         await WaitUntil(() => !SongCore.Loader.AreSongsLoading, 180, "SongCore is still loading songs, try again in a moment.", ct);
-        SongCore.Loader.Instance.RefreshSongs(false);
-        await WaitUntil(() => IsDownloaded(hash), 60, "The map was downloaded but SongCore did not load it in time.", ct);
+
+        // Wait for the whole refresh, not just the level: SongCore lists the level before the refresh finishes, and
+        // starting a map cancels an unfinished refresh. The resumed refresh skips the level and drops its save data
+        // (folder path etc.), which breaks mods reading it, like BetterSongList's Download Date sort.
+        var loaded = false;
+        void OnSongsLoaded(SongCore.Loader _, ConcurrentDictionary<string, BeatmapLevel> __) => loaded = true;
+        SongCore.Loader.SongsLoadedEvent += OnSongsLoaded;
+        try
+        {
+            SongCore.Loader.Instance.RefreshSongs(false);
+            await WaitUntil(() => loaded, 60, "The map was downloaded but SongCore did not load it in time.", ct);
+        }
+        finally
+        {
+            SongCore.Loader.SongsLoadedEvent -= OnSongsLoaded;
+        }
     }
 
     private static async Task WaitUntil(Func<bool> condition, int seconds, string timeoutMessage, CancellationToken ct)

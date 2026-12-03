@@ -137,11 +137,9 @@ internal class ExploreViewController : ViewController
             _view.Status.Value = "Preparing the Solo tab";
             _service.SetToImprove(_view.Mode.Value, _view.Style.Value, _view.Pool.Value, _view.Offset.Value);
             var items = await _service.ToImproveAsync();
-            foreach (var item in items.Where(i => !MapDownloader.IsDownloaded(i.Map.Hash)))
-            {
-                _view.Status.Value = $"Downloading {item.Name}";
-                await _downloader.DownloadAsync(item.Map.Hash);
-            }
+            var failed = await _downloader.DownloadAllAsync(items.Select(i => (i.Map.Hash, i.Name)),
+                name => _view.Status.Value = $"Downloading {name}");
+            foreach (var (name, error) in failed) Plugin.Log.Warn($"Could not download {name} for the Solo tab: {error.Message}");
             await _toImprove.RebuildAsync();
             var first = items.Select(i => (item: i, level: SongCore.Loader.GetLevelByHash(i.Map.Hash))).FirstOrDefault(x => x.level != null);
             var pack = _toImprove.Pack;

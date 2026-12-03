@@ -78,11 +78,8 @@ internal sealed class ToImproveTab : IInitializable
         {
             var items = await _service.ToImproveAsync();
             if (downloadMissing)
-                foreach (var item in items.Where(i => !MapDownloader.IsDownloaded(i.Map.Hash)))
-                {
-                    try { await _downloader.DownloadAsync(item.Map.Hash); }
-                    catch (Exception e) { Plugin.Log.Warn($"Could not download {item.Name} for the Solo tab: {e.Message}"); }
-                }
+                foreach (var (name, error) in await _downloader.DownloadAllAsync(items.Select(i => (i.Map.Hash, i.Name))))
+                    Plugin.Log.Warn($"Could not download {name} for the Solo tab: {error.Message}");
             _items = items;
             PackChanged?.Invoke();
         }
