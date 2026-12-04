@@ -28,6 +28,7 @@ internal class GameplayTracker : IInitializable, ITickable, IDisposable
     {
         _session.SceneSoftFailed = false;
         if (!_session.Active) BeginHandoff();
+        else _session.NewAttempt(); // a restart: each game scene is one attempt
         // Every No Fail play is watched for a soft fail (SceneSoftFailed: Solo tab clears, D-049).
         _noFail = (_session.Active && _session.NoFail) || (_setup?.gameplayModifiers.noFailOn0Energy ?? false);
         if (!_session.Active) return;

@@ -451,8 +451,8 @@ internal sealed class ProgressionService
     /// Explore's own choice: a ranked pool (shared with Training) or Curated (D-045).
     /// </summary>
     public async Task<(ExploreResult result, int[] counts)> ExploreAsync(string path, ExploreMode mode, int offset, int seed,
-        MapPool pool, CancellationToken ct = default) =>
-        await ExploreCoreAsync(path, mode, offset, seed, pool, Explorer.DefaultCount, randomPick: true, ct);
+        MapPool pool, int count = Explorer.DefaultCount, CancellationToken ct = default) =>
+        await ExploreCoreAsync(path, mode, offset, seed, pool, count, randomPick: true, ct);
 
     /// <summary>A clear from the Solo menu (D-049): kept as a score only, used as evidence until BeatLeader has it.</summary>
     public void AddSoloScore(PlayEvidence play) => _soloScores.Add(play);

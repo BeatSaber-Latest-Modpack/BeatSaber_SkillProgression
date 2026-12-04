@@ -217,3 +217,15 @@ Outstanding / known gaps:
   (headset presence sensor during loading), not the plugin. Installed in the dev instance; in-game test OK (user).
   Test zip in data/release updated (Release build of the plugin only; model and bundled mods unchanged), previous one
   kept as .2026-11-28-2347.zip.
+- 2026-12-03: Explore lists 5 maps instead of 6 (D-073): with the "range widened" line and a play result the column
+  overflowed the screen (mode tabs under the title, result under the floor). Plugin copied. Test zip in data/release
+  updated (Release build of the plugin only; model and bundled mods unchanged), previous one kept as
+  .2026-12-03-1436.zip. **Awaiting in-game test** (Explore after a play with the "range widened" line shown).
+- 2026-12-03: Fix (player report): after a No Fail soft fail, restarting the level made the next clear show "Failed -
+  maybe try an easier list" (and be logged as a soft fail). On 1.40.8 a restart only calls `levelRestartedCallback`
+  (TECH_FINDINGS), so the session kept the old soft fail; `GameplayTracker` now resets the per-attempt state
+  (`PlaySession.NewAttempt`: soft fail, pauses) at each game scene of an active play (plugin starts and To Solo).
+  Fix: the style panel on the right now follows the pool picked in Explore (`PlatformsViewController.ShowStyleMix(pool)`,
+  Curated shows the BeatLeader mix); before, it only changed in Training. Plugin copied. In-game test OK (user).
+  Test zip in data/release updated (Release build of the plugin only; model and bundled mods unchanged), previous one
+  kept as .2026-12-03-1800.zip.

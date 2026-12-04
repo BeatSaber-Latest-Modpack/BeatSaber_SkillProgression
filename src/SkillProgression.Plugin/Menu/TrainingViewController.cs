@@ -156,13 +156,7 @@ internal class TrainingViewController : ViewController
     {
         if (_view == null) return;
         _view.Screen.Value = TrainingScreen.Training;
-        // "YOUR STYLE" follows the ranked system (user, 2026-11-22).
-        _platforms.ShowStyleMix(_service.State.MapPool switch
-        {
-            MapPool.ScoreSaber => Format.StyleMixLines(s.ScoreSaberStyleMix),
-            MapPool.AccSaber => Format.AccSaberTrackLines(s.Report),
-            _ => Format.StyleMixLines(s.Report.StyleMix),
-        });
+        _platforms.ShowStyleMix(s, _service.State.MapPool);
         if (AccSaberTracks.IsTrack(s.FocusPath)) _view.TrackFocus.Value = s.FocusPath;
         else _view.Focus.Value = ScoreSaberStyles.Style(s.FocusPath);
         _view.Pool.Value = _service.State.MapPool;

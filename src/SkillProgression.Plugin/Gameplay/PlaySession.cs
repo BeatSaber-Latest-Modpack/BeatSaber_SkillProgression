@@ -35,6 +35,15 @@ internal class PlaySession
         Active = true;
         NoFail = noFail;
         FromSolo = fromSolo;
+        NewAttempt();
+    }
+
+    /// <summary>
+    /// A new game scene of the active play: on 1.40.8 a restart only calls levelRestartedCallback, so nothing ends the
+    /// session; without this a soft fail before the restart marked the next clear as failed (player report, 2026-12-03).
+    /// </summary>
+    public void NewAttempt()
+    {
         SoftFailSongTime = null;
         Pauses = 0;
     }

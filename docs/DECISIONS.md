@@ -719,6 +719,11 @@ Format: ID — date — decision — rationale. Open questions listed below with
   (`NoFail.PassModifiers`), as BeatLeader stores them. Before, NF made them earn no AccSaber AP (banned modifier) and
   not comparable with peers (D-058), and a plugin play could stay the map's best over its BeatLeader copy (float
   rounding), so this lasted after the sync too. Soft fails are not scores anyway (D-030 / D-049).
+- **D-073 — 2026-12-03 — Explore lists 5 maps (user choice).** With 6 rows, the "range widened" line and a play result,
+  the centered column was taller than the screen: the mode tabs went under the title and the result line under the
+  floor. `ExploreView.MaxRows` = 5 is passed to `ExploreAsync`; `Explorer.DefaultCount` stays 6 for the Solo
+  "To improve" tab (D-049), which has room. Rejected: merging the mode tabs with the upload date slider and the counts
+  with the range line (kept 6 maps, more layout changes).
 
 ## Domain knowledge from the user (authoritative)
 - **AccSaber** is purely accuracy, on easier maps — roughly 0–5★ BL equivalent. "True/Standard/Tech acc" are

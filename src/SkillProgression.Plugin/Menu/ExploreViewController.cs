@@ -28,6 +28,7 @@ internal class ExploreViewController : ViewController
     [Inject] private readonly MapDownloader _downloader = null!;
     [Inject] private readonly ToImproveTab _toImprove = null!;
     [Inject] private readonly ToSoloHandoff _handoff = null!;
+    [Inject] private readonly PlatformsViewController _platforms = null!;
     private LiveRowData? _liveData;
     private LiveRowData _live => _liveData ??= new LiveRowData(_service);
 
@@ -52,6 +53,7 @@ internal class ExploreViewController : ViewController
                 {
                     _curated = pool == MapPool.Curated;
                     if (!_curated) _service.SetMapPool(pool);
+                    _platforms.ShowStyleMix(pool);
                     // AccSaber swaps the styles for its tracks and back (D-061); ScoreSaber measures the same style there (D-062).
                     var current = _view!.Style.Value;
                     _view.Select(pool == MapPool.AccSaber
@@ -70,6 +72,7 @@ internal class ExploreViewController : ViewController
         if (addedToHierarchy && _view != null)
         {
             _view.Pool.Value = _curated ? MapPool.Curated : _service.State.MapPool;
+            _platforms.ShowStyleMix(_view.Pool.Value);
             _view.SetUploadedSince(_service.State.UploadedSinceUtc);
             _view.Select(DefaultStyle(_view.Pool.Value));
             _ = LoadAsync();
@@ -100,7 +103,7 @@ internal class ExploreViewController : ViewController
         _view.Status.Value = "Finding maps";
         try
         {
-            var (result, counts) = await _service.ExploreAsync(_view.Style.Value, _view.Mode.Value, _view.Offset.Value, _seed, _view.Pool.Value);
+            var (result, counts) = await _service.ExploreAsync(_view.Style.Value, _view.Mode.Value, _view.Offset.Value, _seed, _view.Pool.Value, ExploreView.MaxRows);
             if (request != _requestId) return; // a newer request (slider moved) superseded this one
             var items = result.Items;
             _items = items;

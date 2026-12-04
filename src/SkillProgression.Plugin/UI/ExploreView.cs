@@ -54,6 +54,11 @@ internal class ExploreView : ReactiveComponent
     private State<string> TrackButton { get; } = new(AccSaberTracks.TrueAcc);
     public State<MapPool> Pool { get; } = new(MapPool.AnyRanked);
     public State<int> Offset { get; } = new(0);
+    /// <summary>
+    /// Rows per list: 6 rows plus the "range widened" line and a play result overflowed the screen, the mode tabs
+    /// went under the title and the result under the floor (user, 2026-12-03).
+    /// </summary>
+    public const int MaxRows = 5;
     public State<IReadOnlyList<MapRow>> Rows { get; } = new(Array.Empty<MapRow>());
     public State<string> Status { get; } = new("");
     /// <summary>Candidates per slider position (D-032 B) and the range actually used (D-032 A).</summary>
