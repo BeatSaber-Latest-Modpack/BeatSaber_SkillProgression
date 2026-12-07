@@ -5,7 +5,7 @@
   "author": "SkillProgression",
   "version": "1.0.0",
   "description": "Data-driven skill progression for Beat Saber, built on BeatLeader, ScoreSaber and AccSaber data.",
-  "gameVersion": "1.40.8",
+  "gameVersion": "1.46.0",
   "icon": "SkillProgression.Plugin.Resources.icon.png",
   "dependsOn": {
     "BSIPA": "^4.3.6",
